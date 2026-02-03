@@ -38,20 +38,61 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   const loadData = () => {
-    setIsLoading(true);
-    
-    // Carregar usuário
+  setIsLoading(true);
+
+  try {
+    // 1) SEMPRE carrega e garante a biblioteca de exercícios
+    let loadedExercises = exercisesLibraryStorage.getAll();
+
+    const fileExercises = Array.isArray(exercisesLibrary) ? exercisesLibrary : [];
+
+    // Se não existir nada OU se estiver menor que a base do arquivo, atualiza
+    if (!Array.isArray(loadedExercises) || loadedExercises.length < fileExercises.length) {
+      exercisesLibraryStorage.set(fileExercises);
+      loadedExercises = fileExercises;
+    }
+
+    // Normaliza id e muscleGroup (evita bug no select)
+    loadedExercises = loadedExercises.map((e) => ({
+      ...e,
+      id: String(e.id),
+      muscleGroup: e.muscleGroup || e.muscle || e.grupo || 'Geral',
+    }));
+
+    setExercises(loadedExercises);
+
+    // 2) Carregar usuário
     const loadedUser = userStorage.get();
     setUser(loadedUser);
-    
+
     // Se não tem usuário, está em onboarding
     if (!loadedUser) {
       setIsOnboarding(true);
-      setIsLoading(false);
       return;
     }
-    
+
     setIsOnboarding(false);
+
+    // 3) Carregar configurações
+    const loadedConfig = configStorage.get();
+    setConfig(loadedConfig);
+
+    // 4) Carregar treinos
+    const loadedWorkouts = workoutsStorage.getAll();
+    setWorkouts(loadedWorkouts);
+
+    // 5) Carregar histórico de treinos
+    const loadedHistory = workoutHistoryStorage.getAll();
+    setWorkoutHistory(loadedHistory);
+
+    // 6) Carregar suplementos
+    const loadedSupplements = supplementsStorage.getAll();
+    setSupplements(loadedSupplements);
+
+  } finally {
+    setIsLoading(false);
+  }
+};
 
     // Carregar configurações
     const loadedConfig = configStorage.get();
