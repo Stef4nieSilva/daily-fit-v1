@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { WEEK_DAYS_FULL, WORKOUT_TYPES, MUSCLE_GROUPS } from '../../utils/helpers';
+import { WEEK_DAYS_FULL, WORKOUT_TYPES } from '../../utils/helpers';
 import Header from '../layout/Header';
 
 const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
   const { addWorkout, updateWorkout, exercises: exercisesLibrary } = useApp();
+
+  const safeExercisesLibrary =
+    Array.isArray(exercisesLibrary) && exercisesLibrary.length > 0
+      ? exercisesLibrary
+      : [];
+
   const isEditing = !!workout;
 
   const [formData, setFormData] = useState({
@@ -16,14 +22,16 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
   });
 
   const addExercise = () => {
+    const first = safeExercisesLibrary[0];
+
     setFormData(prev => ({
       ...prev,
       exercises: [
         ...prev.exercises,
         {
           id: `ex_temp_${Date.now()}`,
-          exerciseLibraryId: exercisesLibrary[0]?.id || null,
-          name: exercisesLibrary[0]?.name || '',
+          exerciseLibraryId: first ? String(first.id) : '',
+          name: first ? first.name : '',
           order: prev.exercises.length + 1,
           sets: 3,
           reps: 12,
@@ -38,15 +46,16 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
     setFormData(prev => {
       const updated = [...prev.exercises];
       updated[index][field] = value;
-      
+
       // Se mudou o exercício da biblioteca, atualiza o nome
       if (field === 'exerciseLibraryId') {
-        const libEx = exercisesLibrary.find(e => e.id === value);
+        const selectedId = String(value);
+        const libEx = safeExercisesLibrary.find(e => String(e.id) === selectedId);
         if (libEx) {
           updated[index].name = libEx.name;
         }
       }
-      
+
       return { ...prev, exercises: updated };
     });
   };
@@ -69,7 +78,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
     } else {
       addWorkout(formData);
     }
-    
+
     onSave();
   };
 
@@ -114,6 +123,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
             {Object.keys(WORKOUT_TYPES).map(type => (
               <button
                 key={type}
+                type="button"
                 onClick={() => setFormData(prev => ({ ...prev, type }))}
                 className={`p-3 rounded-xl font-medium transition-colors ${
                   formData.type === type
@@ -132,15 +142,22 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
           <div className="flex justify-between items-center mb-3">
             <label className="text-sm font-medium">Exercícios</label>
             <button
+              type="button"
               onClick={addExercise}
-              className="bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+              disabled={safeExercisesLibrary.length === 0}
+              className="bg-primary hover:bg-primary-hover disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
             >
               <Plus size={16} />
               Adicionar
             </button>
           </div>
 
-          {formData.exercises.length === 0 ? (
+          {safeExercisesLibrary.length === 0 ? (
+            <div className="bg-dark-surface border border-dark-border rounded-xl p-6 text-center text-gray-400">
+              Sua biblioteca de exercícios está vazia. Verifique o arquivo <b>src/data/exercisesLibrary.js</b>
+              ou limpe o localStorage para recarregar a base padrão.
+            </div>
+          ) : formData.exercises.length === 0 ? (
             <div className="bg-dark-surface border border-dark-border rounded-xl p-8 text-center text-gray-400">
               Nenhum exercício adicionado
             </div>
@@ -151,6 +168,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                   <div className="flex justify-between items-start mb-3">
                     <span className="text-primary font-bold">{index + 1}</span>
                     <button
+                      type="button"
                       onClick={() => removeExercise(index)}
                       className="text-red-500 hover:text-red-400"
                     >
@@ -165,8 +183,8 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                       className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
                     >
                       <option value="">Selecione um exercício</option>
-                      {exercisesLibrary.map(libEx => (
-                        <option key={libEx.id} value={libEx.id}>
+                      {safeExercisesLibrary.map(libEx => (
+                        <option key={libEx.id} value={String(libEx.id)}>
                           {libEx.name} ({libEx.muscleGroup})
                         </option>
                       ))}
@@ -182,6 +200,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                           className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
                         />
                       </div>
+
                       <div>
                         <label className="text-xs text-gray-400 block mb-1">Reps</label>
                         <input
@@ -191,6 +210,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                           className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
                         />
                       </div>
+
                       <div>
                         <label className="text-xs text-gray-400 block mb-1">Peso (kg)</label>
                         <input
@@ -201,6 +221,18 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                         />
                       </div>
                     </div>
+
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1">Observação</label>
+                      <input
+                        type="text"
+                        value={exercise.notes || ''}
+                        onChange={(e) => updateExercise(index, 'notes', e.target.value)}
+                        className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
+                        placeholder="Ex: 20min bike, pausa 60s, etc."
+                      />
+                    </div>
+
                   </div>
                 </div>
               ))}
@@ -211,12 +243,14 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
         {/* Botões */}
         <div className="flex gap-3 pt-4">
           <button
+            type="button"
             onClick={onCancel}
             className="flex-1 bg-dark-surface hover:bg-dark-hover text-white font-medium py-3 rounded-xl"
           >
             Cancelar
           </button>
           <button
+            type="button"
             onClick={handleSave}
             className="flex-1 bg-primary hover:bg-primary-hover text-white font-bold py-3 rounded-xl"
           >
