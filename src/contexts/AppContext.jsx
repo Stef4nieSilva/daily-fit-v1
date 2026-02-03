@@ -62,12 +62,23 @@ export const AppProvider = ({ children }) => {
     setWorkouts(loadedWorkouts);
 
     // Carregar biblioteca de exercícios (se não existir, usar a padrão)
-    let loadedExercises = exercisesLibraryStorage.getAll();
-    if (loadedExercises.length === 0) {
-      exercisesLibraryStorage.set(exercisesLibrary);
-      loadedExercises = exercisesLibrary;
-    }
-    setExercises(loadedExercises);
+let loadedExercises = exercisesLibraryStorage.getAll();
+
+// Se não existir nada salvo, usa a base padrão do arquivo /data/exercisesLibrary
+if (!loadedExercises || loadedExercises.length === 0) {
+  exercisesLibraryStorage.set(exercisesLibrary);
+  loadedExercises = exercisesLibrary;
+}
+
+// Normaliza (resolve 99% dos bugs de select)
+loadedExercises = loadedExercises.map((e) => ({
+  ...e,
+  id: String(e.id),
+  // garante o campo muscleGroup
+  muscleGroup: e.muscleGroup || e.muscle || e.grupo || 'Geral',
+}));
+
+setExercises(loadedExercises);
 
     // Carregar histórico de treinos
     const loadedHistory = workoutHistoryStorage.getAll();
