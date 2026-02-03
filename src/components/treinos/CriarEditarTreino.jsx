@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Info, ChevronDown, ChevronUp, PlayCircle } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { WEEK_DAYS_FULL, WORKOUT_TYPES } from '../../utils/helpers';
 import Header from '../layout/Header';
@@ -13,6 +13,8 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
       : [];
 
   const isEditing = !!workout;
+
+  const [openHelpId, setOpenHelpId] = useState(null);
 
   const [formData, setFormData] = useState({
     name: workout?.name || '',
@@ -42,7 +44,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
           weight: 0,
           notes: '',
 
-          // detalhes do exercício (para exibir na UI)
+          // detalhes do exercício (para exibir no botão Ajuda)
           muscleGroup: first?.muscleGroup || '',
           exerciseType: first?.type || '',
           description: first?.description || '',
@@ -73,7 +75,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
           updated[index].equipment = libEx.equipment || '';
           updated[index].videoUrl = libEx.videoUrl || '';
         } else {
-          // se não achar, limpa os detalhes (evita mostrar coisa errada)
+          updated[index].name = '';
           updated[index].muscleGroup = '';
           updated[index].exerciseType = '';
           updated[index].description = '';
@@ -81,6 +83,9 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
           updated[index].equipment = '';
           updated[index].videoUrl = '';
         }
+
+        // ao trocar o exercício, fecha o painel de ajuda pra evitar confusão
+        setOpenHelpId(null);
       }
 
       return { ...prev, exercises: updated };
@@ -181,8 +186,9 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
 
           {safeExercisesLibrary.length === 0 ? (
             <div className="bg-dark-surface border border-dark-border rounded-xl p-6 text-center text-gray-400">
-              Sua biblioteca de exercícios está vazia. Verifique <b>src/data/exercisesLibrary.js</b>
-              e limpe o localStorage para recarregar a base padrão.
+              Sua biblioteca de exercícios está vazia. Verifique <b>src/data/exercisesLibrary.js</b>.
+              <br />
+              Se você mudou a base e não atualizou, apague o localStorage (ou use versionamento no AppContext).
             </div>
           ) : formData.exercises.length === 0 ? (
             <div className="bg-dark-surface border border-dark-border rounded-xl p-8 text-center text-gray-400">
@@ -190,107 +196,132 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
             </div>
           ) : (
             <div className="space-y-3">
-              {formData.exercises.map((exercise, index) => (
-                <div key={exercise.id} className="bg-dark-surface border border-dark-border rounded-xl p-4">
-                  <div className="flex justify-between items-start mb-3">
-                    <span className="text-primary font-bold">{index + 1}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeExercise(index)}
-                      className="text-red-500 hover:text-red-400"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
+              {formData.exercises.map((exercise, index) => {
+                const isHelpOpen = openHelpId === exercise.id;
 
-                  <div className="space-y-3">
-                    <select
-                      value={exercise.exerciseLibraryId || ''}
-                      onChange={(e) => updateExercise(index, 'exerciseLibraryId', e.target.value)}
-                      className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                    >
-                      <option value="">Selecione um exercício</option>
-                      {safeExercisesLibrary.map(libEx => (
-                        <option key={libEx.id} value={String(libEx.id)}>
-                          {libEx.name} ({libEx.muscleGroup})
-                        </option>
-                      ))}
-                    </select>
-
-                    {/* Info do exercício (curiosidade / alvo / vídeo) */}
-                    {(exercise.muscleGroup || exercise.exerciseType || exercise.equipment) ? (
-                      <div className="text-xs text-gray-400 flex flex-wrap gap-2">
-                        {exercise.exerciseType ? <span>Tipo: {exercise.exerciseType}</span> : null}
-                        {exercise.muscleGroup ? <span>Músculo: {exercise.muscleGroup}</span> : null}
-                        {exercise.equipment ? <span>Equipamento: {exercise.equipment}</span> : null}
-                      </div>
-                    ) : null}
-
-                    {exercise.description ? (
-                      <p className="text-xs text-gray-400">{exercise.description}</p>
-                    ) : null}
-
-                    {exercise.tips ? (
-                      <p className="text-xs text-gray-500">Dica: {exercise.tips}</p>
-                    ) : null}
-
-                    {exercise.videoUrl ? (
-                      <a
-                        href={exercise.videoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-block text-sm text-primary underline"
+                return (
+                  <div key={exercise.id} className="bg-dark-surface border border-dark-border rounded-xl p-4">
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="text-primary font-bold">{index + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeExercise(index)}
+                        className="text-red-500 hover:text-red-400"
                       >
-                        Ver execução (vídeo)
-                      </a>
-                    ) : null}
-
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <label className="text-xs text-gray-400 block mb-1">Séries</label>
-                        <input
-                          type="number"
-                          value={exercise.sets}
-                          onChange={(e) => updateExercise(index, 'sets', parseInt(e.target.value) || 0)}
-                          className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs text-gray-400 block mb-1">Reps</label>
-                        <input
-                          type="number"
-                          value={exercise.reps}
-                          onChange={(e) => updateExercise(index, 'reps', parseInt(e.target.value) || 0)}
-                          className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs text-gray-400 block mb-1">Peso (kg)</label>
-                        <input
-                          type="number"
-                          value={exercise.weight}
-                          onChange={(e) => updateExercise(index, 'weight', parseFloat(e.target.value) || 0)}
-                          className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                        />
-                      </div>
+                        <Trash2 size={18} />
+                      </button>
                     </div>
 
-                    <div>
-                      <label className="text-xs text-gray-400 block mb-1">Observação</label>
-                      <input
-                        type="text"
-                        value={exercise.notes || ''}
-                        onChange={(e) => updateExercise(index, 'notes', e.target.value)}
+                    <div className="space-y-3">
+                      <select
+                        value={exercise.exerciseLibraryId || ''}
+                        onChange={(e) => updateExercise(index, 'exerciseLibraryId', e.target.value)}
                         className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                        placeholder="Ex: pausa 60s, drop set, etc."
-                      />
-                    </div>
+                      >
+                        <option value="">Selecione um exercício</option>
+                        {safeExercisesLibrary.map(libEx => (
+                          <option key={libEx.id} value={String(libEx.id)}>
+                            {libEx.name} ({libEx.muscleGroup})
+                          </option>
+                        ))}
+                      </select>
 
+                      {/* Botão Ajuda/Curiosidades (UI clean) */}
+                      <div className="flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => setOpenHelpId(isHelpOpen ? null : exercise.id)}
+                          className="text-xs text-gray-300 hover:text-white flex items-center gap-2"
+                        >
+                          <Info size={14} />
+                          Ajuda e curiosidades
+                          {isHelpOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+
+                        {exercise.videoUrl ? (
+                          <a
+                            href={exercise.videoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1"
+                          >
+                            <PlayCircle size={14} />
+                            Ver execução
+                          </a>
+                        ) : null}
+                      </div>
+
+                      {/* Painel que abre ao clicar */}
+                      {isHelpOpen ? (
+                        <div className="bg-dark-bg border border-dark-border rounded-lg p-3 space-y-2">
+                          {(exercise.muscleGroup || exercise.exerciseType || exercise.equipment) ? (
+                            <div className="text-xs text-gray-400 flex flex-wrap gap-2">
+                              {exercise.exerciseType ? <span>Tipo: {exercise.exerciseType}</span> : null}
+                              {exercise.muscleGroup ? <span>Músculo: {exercise.muscleGroup}</span> : null}
+                              {exercise.equipment ? <span>Equipamento: {exercise.equipment}</span> : null}
+                            </div>
+                          ) : null}
+
+                          {exercise.description ? (
+                            <p className="text-xs text-gray-300">{exercise.description}</p>
+                          ) : (
+                            <p className="text-xs text-gray-500">Sem descrição cadastrada.</p>
+                          )}
+
+                          {exercise.tips ? (
+                            <p className="text-xs text-gray-400">Dica: {exercise.tips}</p>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {/* Séries/Reps/Peso */}
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">Séries</label>
+                          <input
+                            type="number"
+                            value={exercise.sets}
+                            onChange={(e) => updateExercise(index, 'sets', parseInt(e.target.value) || 0)}
+                            className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">Reps</label>
+                          <input
+                            type="number"
+                            value={exercise.reps}
+                            onChange={(e) => updateExercise(index, 'reps', parseInt(e.target.value) || 0)}
+                            className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">Peso (kg)</label>
+                          <input
+                            type="number"
+                            value={exercise.weight}
+                            onChange={(e) => updateExercise(index, 'weight', parseFloat(e.target.value) || 0)}
+                            className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Observação */}
+                      <div>
+                        <label className="text-xs text-gray-400 block mb-1">Observação</label>
+                        <input
+                          type="text"
+                          value={exercise.notes || ''}
+                          onChange={(e) => updateExercise(index, 'notes', e.target.value)}
+                          className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
+                          placeholder="Ex: pausa 60s, drop set, etc."
+                        />
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
