@@ -116,7 +116,7 @@ const exercisesLibrary = [
   { id: "ex_bird_dog", name: "Bird Dog", muscleGroup: "Core", type: "Core" },
   { id: "ex_hollow_body", name: "Hollow Body", muscleGroup: "Core", type: "Core" },
 
-  // CARDIO  Contínuo
+  // CARDIO  Contínuo 
   { id: "ex_caminhada", name: "Caminhada", muscleGroup: "Cardio", type: "Cardio" },
   { id: "ex_corrida", name: "Corrida", muscleGroup: "Cardio", type: "Cardio" },
   { id: "ex_bike", name: "Bike", muscleGroup: "Cardio", type: "Cardio" },
