@@ -30,13 +30,25 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
         ...prev.exercises,
         {
           id: `ex_temp_${Date.now()}`,
+          order: prev.exercises.length + 1,
+
+          // vínculo com a biblioteca
           exerciseLibraryId: first ? String(first.id) : '',
           name: first ? first.name : '',
-          order: prev.exercises.length + 1,
+
+          // parâmetros do treino
           sets: 3,
           reps: 12,
           weight: 0,
-          notes: ''
+          notes: '',
+
+          // detalhes do exercício (para exibir na UI)
+          muscleGroup: first?.muscleGroup || '',
+          exerciseType: first?.type || '',
+          description: first?.description || '',
+          tips: first?.tips || '',
+          equipment: first?.equipment || '',
+          videoUrl: first?.videoUrl || ''
         }
       ]
     }));
@@ -47,12 +59,27 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
       const updated = [...prev.exercises];
       updated[index][field] = value;
 
-      // Se mudou o exercício da biblioteca, atualiza o nome
+      // Se mudou o exercício da biblioteca, puxa tudo dele
       if (field === 'exerciseLibraryId') {
         const selectedId = String(value);
         const libEx = safeExercisesLibrary.find(e => String(e.id) === selectedId);
+
         if (libEx) {
-          updated[index].name = libEx.name;
+          updated[index].name = libEx.name || '';
+          updated[index].muscleGroup = libEx.muscleGroup || '';
+          updated[index].exerciseType = libEx.type || '';
+          updated[index].description = libEx.description || '';
+          updated[index].tips = libEx.tips || '';
+          updated[index].equipment = libEx.equipment || '';
+          updated[index].videoUrl = libEx.videoUrl || '';
+        } else {
+          // se não achar, limpa os detalhes (evita mostrar coisa errada)
+          updated[index].muscleGroup = '';
+          updated[index].exerciseType = '';
+          updated[index].description = '';
+          updated[index].tips = '';
+          updated[index].equipment = '';
+          updated[index].videoUrl = '';
         }
       }
 
@@ -154,8 +181,8 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
 
           {safeExercisesLibrary.length === 0 ? (
             <div className="bg-dark-surface border border-dark-border rounded-xl p-6 text-center text-gray-400">
-              Sua biblioteca de exercícios está vazia. Verifique o arquivo <b>src/data/exercisesLibrary.js</b>
-              ou limpe o localStorage para recarregar a base padrão.
+              Sua biblioteca de exercícios está vazia. Verifique <b>src/data/exercisesLibrary.js</b>
+              e limpe o localStorage para recarregar a base padrão.
             </div>
           ) : formData.exercises.length === 0 ? (
             <div className="bg-dark-surface border border-dark-border rounded-xl p-8 text-center text-gray-400">
@@ -189,6 +216,34 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                         </option>
                       ))}
                     </select>
+
+                    {/* Info do exercício (curiosidade / alvo / vídeo) */}
+                    {(exercise.muscleGroup || exercise.exerciseType || exercise.equipment) ? (
+                      <div className="text-xs text-gray-400 flex flex-wrap gap-2">
+                        {exercise.exerciseType ? <span>Tipo: {exercise.exerciseType}</span> : null}
+                        {exercise.muscleGroup ? <span>Músculo: {exercise.muscleGroup}</span> : null}
+                        {exercise.equipment ? <span>Equipamento: {exercise.equipment}</span> : null}
+                      </div>
+                    ) : null}
+
+                    {exercise.description ? (
+                      <p className="text-xs text-gray-400">{exercise.description}</p>
+                    ) : null}
+
+                    {exercise.tips ? (
+                      <p className="text-xs text-gray-500">Dica: {exercise.tips}</p>
+                    ) : null}
+
+                    {exercise.videoUrl ? (
+                      <a
+                        href={exercise.videoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block text-sm text-primary underline"
+                      >
+                        Ver execução (vídeo)
+                      </a>
+                    ) : null}
 
                     <div className="grid grid-cols-3 gap-2">
                       <div>
@@ -229,7 +284,7 @@ const CriarEditarTreino = ({ workout, dayOfWeek, onSave, onCancel }) => {
                         value={exercise.notes || ''}
                         onChange={(e) => updateExercise(index, 'notes', e.target.value)}
                         className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm"
-                        placeholder="Ex: 20min bike, pausa 60s, etc."
+                        placeholder="Ex: pausa 60s, drop set, etc."
                       />
                     </div>
 
